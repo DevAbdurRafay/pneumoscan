@@ -198,11 +198,14 @@ async def chat_image_endpoint(file: UploadFile = File(...), message: str = Form(
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/index.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/share", response_class=HTMLResponse, include_in_schema=False)
 async def home(request: Request):
     base = (os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
             or str(request.base_url)).rstrip("/")
     page = (ROOT / "public/index.html").read_text(encoding="utf-8")
-    return HTMLResponse(page.replace("__SOCIAL_BASE__", escape(base, quote=True)))
+    social_page = base + ("/share" if request.url.path == "/share" else "/")
+    return HTMLResponse(page.replace("__SOCIAL_BASE__", escape(base, quote=True))
+                        .replace("__SOCIAL_PAGE__", escape(social_page, quote=True)))
 
 
 app.mount("/", StaticFiles(directory=ROOT / "public", html=True), name="public")
