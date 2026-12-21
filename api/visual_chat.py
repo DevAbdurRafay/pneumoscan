@@ -6,10 +6,9 @@ import os
 import cv2
 import httpx
 
-from .chat_prompts import SYSTEM
-from .chat_safety import safe_reply
+from .chatbot_router import SYSTEM, safe_reply
 from .chatbot_router import ProviderUnavailable, ProviderResponseError, screening_context
-from .image_utils import decode_image
+from .model_service import decode_image
 
 
 class VisualChatError(ProviderUnavailable):

@@ -1,6 +1,6 @@
 """Compare baseline and border review on held-out JPG/PNG files.
 
-Run: python -m scripts.evaluate_screening PATH
+Run: python -m api.evaluate_screening PATH
 Expected folders: PATH/adult/{NORMAL,PNEUMONIA} and PATH/child/{NORMAL,PNEUMONIA}.
 Use de-identified, patient-disjoint data. No images are uploaded.
 """
@@ -11,9 +11,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from api.image_utils import decode_image, preprocess
-from api.model_service import analyze, classify
-from api.predictions import load_model, state
+from api.model_service import decode_image, preprocess, analyze, classify
+from api.index import load_model, state
 
 
 def summary(counts):
