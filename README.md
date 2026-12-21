@@ -4,51 +4,67 @@
 
 # PneumoScan
 
-**A chest X-ray screening and guidance app built with TensorFlow and FastAPI.**
+**Deep learning based pneumonia screening from chest X-rays**
 
-Upload an X-ray, explore the model's attention view, and ask the assistant about the screening result.
+Upload an X-ray, view the screening result and ask the assistant follow-up questions.
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![TensorFlow](https://img.shields.io/badge/TensorFlow-FF6F00?style=flat-square&logo=tensorflow&logoColor=white)
-![Keras](https://img.shields.io/badge/Keras-D00000?style=flat-square&logo=keras&logoColor=white)
-![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
+![Keras](https://img.shields.io/badge/Keras-D00000?style=for-the-badge&logo=keras&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 
-<img src="docs/images/lung-illustration.svg" width="850" alt="Animated illustrations of normal lungs and an example pneumonia opacity">
+<br><br>
 
-*Conceptual illustrations. The colored patch is not an X-ray or a prediction.*
+<img src="docs/images/lung-illustration.svg" width="850" alt="Illustrations of normal lungs and an example opacity">
+
+*Illustrations for learning. The colored patch is not a model prediction.*
 
 </div>
 
 ## About
 
-PneumoScan brings a chest X-ray classification model into a small web app. The screening page returns a plain-language result and can show an attention map alongside the uploaded image. When the model is uncertain or its checks disagree, the app recommends clinical review.
+PneumoScan is a deep learning project that screens chest X-rays for signs of pneumonia. It uses DenseNet121 to analyze images and shows a simple result with guidance.
 
-The assistant can explain the result and answer general health questions. It can also review an image when the user explicitly chooses to share it with the configured visual service.
+The app can also display an attention map and open a health assistant for follow-up questions.
 
-**This is an educational research project.** It is not a diagnostic device. An attention map does not establish where disease is present, and a result that does not flag pneumonia cannot rule it out.
+This project is for education and research. It cannot diagnose or rule out pneumonia.
 
-## What you can do
+## Features
 
 - Upload a chest X-ray for screening.
-- View the original image and an attention overlay when available.
-- See a screening decision and guidance without exposing raw model scores.
-- Open the assistant from the result and ask follow-up questions.
-- Continue a chat while closing and reopening the assistant during the same page session.
+- View the result and an attention map when available.
+- Get a clinical review suggestion when the result is uncertain.
+- Ask the assistant about the result or general health topics.
+- Optionally share an image with the assistant for educational review.
 
 ## How it works
 
-The FastAPI backend preprocesses the image and checks whether it is suitable for the model. A DenseNet-based classifier produces a screening score. The app compares the original image with a softened-border version and may recommend review if the decisions differ. It also uses an experimental attention check that can flag some lower-image activation.
+1. Upload a chest X-ray.
+2. OpenCV prepares the image for the model.
+3. The app checks the image and runs the DenseNet121 classifier.
+4. The app displays the screening result and any available attention map.
 
-These checks are not anatomical segmentation and have not been clinically validated. The assistant provides educational guidance and does not retrain the classifier.
+An attention map shows model activation. It does not confirm where disease is present.
 
-## Getting started
+## Project files
 
-Python 3.12 is recommended for the saved model environment. Install Git LFS if you are cloning the repository so the model files download with the project.
+```text
+api/             Backend, model inference and assistant
+model/           Saved model and supporting files
+public/          Website files and images
+scripts/         Screening evaluation utility
+docs/images/     README illustration
+requirements.txt Python dependencies
+```
+
+## Run locally
+
+Install Python 3.12 and Git LFS, then clone the repository. In PowerShell, open the project folder and run
 
 ```powershell
 git lfs install
@@ -58,72 +74,43 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pip install scikit-learn==1.6.1
+```
+
+To enable the assistant, copy `.env.example` to `.env` and add your API keys. Skip the copy if you already have a local `.env`.
+
+```powershell
 Copy-Item .env.example .env
+```
+
+Start the app
+
+```powershell
 uvicorn api.index:app --reload
 ```
 
-Open [localhost:8000](http://127.0.0.1:8000). The first startup may take a little while as TensorFlow loads the saved model. If you already have a local `.env`, keep it and skip the copy command.
+Open http://127.0.0.1:8000 in your browser. The first startup may take a little time while the model loads.
 
-### Assistant configuration
+## Datasets
 
-Add your own API keys to `.env` to enable chat. The example file lists the available settings.
+The training notebook uses these public datasets
 
-| Setting | Purpose |
-| --- | --- |
-| `GROQ_API_KEY` | Primary text assistant |
-| `GEMINI_API_KEY` | Fallback text and optional image review |
-| `GROQ_MODEL`, `GEMINI_MODEL` | Text model IDs |
-| `VISION_MODEL` | Image review model ID |
+- [Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) for pediatric X-rays.
+- [COVID-19 Radiography Database](https://www.kaggle.com/datasets/tawsifurrahman/covid19-radiography-database) for an additional experiment.
 
-Chat and image review depend on the configured services and their current availability. Use de-identified images when sharing an image with the assistant.
+The second dataset does not establish patient age in the notebook's description. The experiment groups lung opacity and COVID-19 labels with pneumonia, so its results need careful interpretation.
 
-## Project layout
+The original pediatric collection is available on [Mendeley Data](https://data.mendeley.com/datasets/rscbjbr9sj/3). Check dataset terms before reuse.
 
-```text
-api/             FastAPI routes, inference and assistant
-model/           Saved classifier, gate weights and settings
-public/          HTML, CSS, JavaScript and local assets
-scripts/         Screening comparison utilities
-docs/images/     README illustrations
-requirements.txt Python dependencies
-```
+## Model references
 
-## Data and model references
+- [DenseNet](https://arxiv.org/abs/1608.06993)
+- [MobileNetV2](https://arxiv.org/abs/1801.04381)
 
-The training notebook uses two public collections.
+## Limitations
 
-| Collection | Use in the notebook |
-| --- | --- |
-| [Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) | Pediatric chest X-rays |
-| [COVID-19 Radiography Database](https://www.kaggle.com/datasets/tawsifurrahman/covid19-radiography-database) | Additional images used for the adult-group experiment |
-| [Kermany et al. on Mendeley Data](https://data.mendeley.com/datasets/rscbjbr9sj/3) | Original pediatric collection |
+- The model can make mistakes.
+- Attention maps may highlight areas outside the lungs.
+- A result that does not flag pneumonia cannot rule it out.
+- The screening checks need independent clinical validation.
 
-The second collection has no age or patient ID column in the notebook's description. The notebook groups lung opacity and COVID-19 labels with pneumonia for the experiment. Those labels are imperfect proxies, and the age group cannot be confirmed from the available metadata. Check each dataset's terms before reuse.
-
-The notebook fine-tunes a [DenseNet](https://arxiv.org/abs/1608.06993) classifier. A [MobileNetV2](https://arxiv.org/abs/1801.04381) feature gate and saved checks run before the screening decision. The attention display is based on class activation from the classifier.
-
-## Running checks
-
-```powershell
-python -m unittest test_chatbot_router test_screening test_visual_chat
-node --check public/script.js
-```
-
-To compare screening behavior on held-out images, arrange them under `DATA/adult/NORMAL`, `DATA/adult/PNEUMONIA`, `DATA/child/NORMAL` and `DATA/child/PNEUMONIA`, then run
-
-```powershell
-python -m scripts.evaluate_screening DATA
-```
-
-The report includes answer coverage, accuracy among answered cases and false normal counts. Evaluate on independent data before making claims about real-world performance.
-
-## Further reading
-
-- [TensorFlow and Keras](https://www.tensorflow.org/guide/keras)
-- [FastAPI documentation](https://fastapi.tiangolo.com/)
-- [OpenCV documentation](https://docs.opencv.org/)
-- [Groq model catalog](https://console.groq.com/docs/models)
-- [Gemini model catalog](https://ai.google.dev/gemini-api/docs/models)
-- [Montserrat](https://github.com/JulietaUla/Montserrat) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) fonts
-
-The lung illustrations and interface graphics were made for this project. Font license files are in `public/fonts/`.
+Consult a qualified clinician for diagnosis or treatment.
