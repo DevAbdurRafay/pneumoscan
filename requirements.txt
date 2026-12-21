@@ -2,10 +2,8 @@ fastapi
 uvicorn[standard]
 python-multipart
 python-dotenv
-tensorflow==2.22.0
+ai-edge-litert==2.5.0
 numpy
 opencv-python-headless
 Pillow
-scikit-learn
-joblib
 httpx

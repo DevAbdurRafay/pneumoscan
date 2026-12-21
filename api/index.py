@@ -7,13 +7,12 @@ from pathlib import Path
 from typing import Literal
 
 import cv2
-import joblib
 import numpy as np
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from .model_service import InvalidImage
+from .model_service import InvalidImage, LiteModel
 
 ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault('KERAS_HOME', str(ROOT / '.cache' / 'keras'))
@@ -25,37 +24,15 @@ state = {}
 
 
 def load_model():
-    import tensorflow as tf
-    from tensorflow.keras.applications import MobileNetV2
     cfg = json.loads((ROOT / "model/settings.json").read_text())
-    model = tf.keras.models.load_model(ROOT / "model/pneumonia_model.keras", compile=False)
-    guards = joblib.load(ROOT / "model/guards.joblib")
-    if tuple(model.input_shape[1:]) != (cfg["IMG"], cfg["IMG"], 3) or model.output_shape[-1] != 1:
-        raise ValueError("Unexpected model shape")
     if not 0 <= cfg["T_low"] <= cfg["T_high"] <= 1:
         raise ValueError("Invalid thresholds")
-    if not all(k in guards for k in ("gate", "distance")):
-        raise ValueError("Missing model guards")
-    features = model.get_layer("gap")
-    conv = model.layers[model.layers.index(features) - 1]
-    joint = tf.keras.Model(model.inputs, [conv.output, features.output, model.output])
-    cam_weights = None
-    # This model uses GAP, a ReLU Dense layer, then a sigmoid Dense layer.
-    # Cache the head weights for a fast, gradient-equivalent Grad-CAM.
-    layers = model.layers[model.layers.index(features) + 1:]
-    dense = [layer for layer in layers if isinstance(layer, tf.keras.layers.Dense)]
-    if (isinstance(features, tf.keras.layers.GlobalAveragePooling2D)
-            and all(isinstance(layer, (tf.keras.layers.Dense, tf.keras.layers.Dropout)) for layer in layers)
-            and len(dense) == 2 and dense[0].activation.__name__ == "relu"
-            and dense[1].activation.__name__ == "sigmoid"):
-        first, bias = dense[0].get_weights()
-        last, _ = dense[1].get_weights()
-        cam_weights = (first, bias, last[:, 0])
-    # The original gate uses these ImageNet features.
-    mobile = MobileNetV2(weights=str(ROOT / 'model/mobilenet_v2_96_no_top.h5'), include_top=False, pooling="avg",
-                         input_shape=(96, 96, 3))
-    state.update(tf=tf, cfg=cfg, model=model, guards=guards, joint=joint,
-                 cam_weights=cam_weights, mobile=mobile)
+    with np.load(ROOT / "model/runtime_weights.npz", allow_pickle=False) as saved:
+        weights = {name: saved[name] for name in saved.files}
+    joint = LiteModel(ROOT / "model/classifier_features.tflite")
+    mobile = LiteModel(ROOT / "model/gate_features.tflite")
+    state.update(cfg=cfg, weights=weights, joint=joint, mobile=mobile,
+                 cam_weights=(weights["first"], weights["bias"], weights["last"]))
 
 
 @asynccontextmanager
@@ -121,7 +98,7 @@ from .model_service import analyze
 @app.get("/api/health")
 def health():
     return {"status": "ok", "model_loaded": bool(state),
-            "device": "GPU" if state and state["tf"].config.list_physical_devices("GPU") else "CPU",
+            "device": "CPU",
             "chat": {"groq": bool(os.getenv("GROQ_API_KEY")), "gemini": bool(os.getenv("GEMINI_API_KEY"))}}
 
 

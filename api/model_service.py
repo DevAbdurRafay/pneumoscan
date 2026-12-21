@@ -49,6 +49,65 @@ def soften_periphery(image):
 log = logging.getLogger(__name__)
 
 
+def dense_preprocess(image):
+    """Match Keras DenseNet's default torch preprocessing."""
+    x = np.asarray(image, dtype=np.float32).copy()
+    x /= 255.0
+    x -= np.array([0.485, 0.456, 0.406], dtype=np.float32)
+    x /= np.array([0.229, 0.224, 0.225], dtype=np.float32)
+    return x
+
+
+def mobile_preprocess(image):
+    x = np.asarray(image, dtype=np.float32).copy()
+    x /= 127.5
+    return x - 1.0
+
+
+def as_array(value):
+    return value.numpy() if hasattr(value, "numpy") else np.asarray(value)
+
+
+class LiteModel:
+    """A reusable CPU interpreter. Callers serialize inference with the app lock."""
+
+    def __init__(self, path):
+        from ai_edge_litert.interpreter import Interpreter
+
+        self.interpreter = Interpreter(model_path=str(path), num_threads=2)
+        self.interpreter.allocate_tensors()
+
+    def __call__(self, image):
+        x = np.asarray(image, dtype=np.float32)
+        info = self.interpreter.get_input_details()[0]
+        if tuple(info["shape"]) != x.shape:
+            self.interpreter.resize_tensor_input(info["index"], x.shape, strict=True)
+            self.interpreter.allocate_tensors()
+            info = self.interpreter.get_input_details()[0]
+        self.interpreter.set_tensor(info["index"], x)
+        self.interpreter.invoke()
+        return [self.interpreter.get_tensor(out["index"])
+                for out in self.interpreter.get_output_details()]
+
+
+def classifier_outputs(model, image):
+    outputs = model(image)
+    conv = next(x for x in outputs if x.ndim == 4)
+    features = next(x for x in outputs if x.ndim == 2 and x.shape[-1] > 1)
+    scores = next(x for x in outputs if x.ndim == 2 and x.shape[-1] == 1)
+    return conv, features, scores
+
+
+def gate_probability(features, weights):
+    logit = (features @ weights["gate_coef"].T + weights["gate_intercept"])[0, 0]
+    return float(1.0 / (1.0 + np.exp(-np.clip(logit, -700, 700))))
+
+
+def feature_distance(features, weights):
+    centered = features[0] - weights["distance_mean"]
+    return float((centered @ weights["distance_precision"]) @ centered)
+
+
 def classify(score, cfg):
     if score >= cfg["T_high"]:
         return "PNEUMONIA"
@@ -73,10 +132,10 @@ def activation_map(state, conv, features, target):
     if state.get("cam_weights") is None:
         return None
     first, bias, last = state["cam_weights"]
-    active = (np.einsum("i,ij->j", features.numpy()[0], first) + bias) > 0
+    active = (np.einsum("i,ij->j", as_array(features)[0], first) + bias) > 0
     # The sigmoid derivative and GAP scale cancel when the map is normalized.
     channel_weights = np.einsum("ij,j->i", first, active * last)
-    cam = np.einsum("hwi,i->hw", conv.numpy()[0], channel_weights)
+    cam = np.einsum("hwi,i->hw", as_array(conv)[0], channel_weights)
     if target == "NORMAL":
         cam = -cam
     cam = np.maximum(cam, 0)
@@ -122,7 +181,7 @@ def analyze(raw, state, attention=False):
                 "gradcam_image": overlay,
                 "inference_ms": round((time.perf_counter() - started) * 1000)}
 
-    tf, cfg = state["tf"], state["cfg"]
+    cfg = state["cfg"]
     bgr = decode_image(raw)
     h, w = bgr.shape[:2]
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
@@ -134,18 +193,18 @@ def analyze(raw, state, attention=False):
     tiny = cv2.resize(image[..., 0], (32, 32), interpolation=cv2.INTER_AREA)
     tiny = cv2.resize(tiny, (96, 96))
     tiny = np.repeat(tiny[None, ..., None], 3, axis=-1).astype("float32")
-    tiny = tf.keras.applications.mobilenet_v2.preprocess_input(tiny)
-    gate_features = state["mobile"](tiny, training=False).numpy()
-    if state["guards"]["gate"].predict_proba(gate_features)[0, 1] < cfg["GATE_T"]:
+    tiny = mobile_preprocess(tiny)
+    gate_features = state["mobile"](tiny)[0]
+    if gate_probability(gate_features, state["weights"]) < cfg["GATE_T"]:
         return response("UNSUPPORTED IMAGE", "This image does not look like a supported chest X-ray.")
 
     # Batch the original and a gently softened border view in one model call.
     # Disagreement is a review signal, not evidence of disease localization.
     views = np.stack([image, soften_periphery(image)]).astype("float32")
-    x = tf.keras.applications.densenet.preprocess_input(views)
-    conv, features, predictions = state["joint"]([x], training=False)
-    scores = predictions.numpy()[:, 0]
-    distance = state["guards"]["distance"].mahalanobis(features.numpy()[:1])[0]
+    x = dense_preprocess(views)
+    conv, features, predictions = classifier_outputs(state["joint"], x)
+    scores = predictions[:, 0]
+    distance = feature_distance(features, state["weights"])
     if not np.isfinite(scores).all() or not np.isfinite(distance) or distance > cfg["OOD_T"]:
         return response("UNSUPPORTED IMAGE", "This image differs from those supported by the model.")
 

@@ -9,9 +9,8 @@ from collections import Counter
 from pathlib import Path
 
 import cv2
-import numpy as np
 
-from api.model_service import decode_image, preprocess, analyze, classify
+from api.model_service import decode_image, preprocess, analyze, classify, dense_preprocess, classifier_outputs
 from api.index import load_model, state
 
 
@@ -50,10 +49,9 @@ def main():
         if result != "UNSUPPORTED IMAGE":
             gray = cv2.cvtColor(decode_image(raw), cv2.COLOR_BGR2GRAY)
             image = preprocess(gray, state["cfg"]["IMG"])
-            tf = state["tf"]
-            x = tf.keras.applications.densenet.preprocess_input(image[None].astype(np.float32))
-            batch = np.repeat(x, 2, axis=0)
-            score = float(state["model"]([batch], training=False).numpy()[0, 0])
+            x = dense_preprocess(image[None])
+            _, _, scores = classifier_outputs(state["joint"], x)
+            score = float(scores[0, 0])
             baseline = classify(score, state["cfg"])
         for method, prediction in (("baseline", baseline), ("border_review", result)):
             counts.setdefault((group, method), Counter())[truth, prediction] += 1
