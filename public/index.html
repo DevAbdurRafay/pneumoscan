@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PneumoScan | Rosewood Care</title>
+<link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=lungs-11">
+<link rel="stylesheet" href="/fonts/fonts.css?v=guidance-8">
+<script src="/script.js?v=image-fix-10" defer></script>
+</head>
+<body>
+<a class="skip" href="#screen">Skip to screening</a>
+<div class="opening" id="opening" hidden role="status" aria-label="Loading PneumoScan"><div class="openingMark">
+ <svg viewBox="0 0 240 240" aria-hidden="true"><circle class="sweepRing" cx="120" cy="120" r="112"/><circle class="innerRing" cx="120" cy="120" r="104"/>
+ <g class="loaderLobes"><path d="M112 43v65C96 81 90 62 77 67 52 76 34 120 33 156c-2 35 20 39 43 28 27-14 38-36 36-76Z"/><path d="M128 43v65c16-27 22-46 35-41 25 9 43 53 44 89 2 35-20 39-43 28-27-14-38-36-36-76Z"/></g>
+ <g class="branches"><path pathLength="1" d="M120 25v67"/><path pathLength="1" d="M120 92l-32 34-22 30m22-30v36"/><path pathLength="1" d="M120 92l32 34 22 30m-22-30v36"/></g>
+ <g class="alveoli"><circle cx="66" cy="156" r="3"/><circle cx="88" cy="162" r="3"/><circle cx="174" cy="156" r="3"/><circle cx="152" cy="162" r="3"/><circle cx="77" cy="116" r="2"/><circle cx="163" cy="116" r="2"/></g>
+ <g id="airflow" class="airflow"></g></svg>
+ </div><strong id="breathLabel">Breathe in...</strong><span>Preparing your lung care workspace</span></div>
+<div class="ticker" aria-label="Lung health tips">
+  <strong>Lung health tips</strong><div class="tickerWindow"><div class="track" id="track"></div></div>
+</div>
+<header class="header">
+ <a class="brand" href="#home"><img src="/images/logo.svg" alt=""><span>PneumoScan <small>Rosewood Care</small></span></a>
+ <nav id="nav" aria-label="Main navigation"><a href="#home">Home</a><a href="#screen">Screening</a><a href="#how">How it works</a><button id="navAssistant" class="navButton">Assistant</button><a href="#about">About</a></nav>
+ <button class="menu" id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+ <a class="button primary headerAction" href="#screen">Analyze X-ray</a>
+</header>
+<main id="home">
+ <section class="hero">
+  <div class="heroText">
+   <p class="eyebrow"><span class="dot"></span> Rosewood Care screening</p>
+   <h1>A clearer view of your chest X-ray.</h1>
+   <p class="lead">Upload a chest X-ray for an assisted screening result, a visual attention map and guidance on what to do next.</p>
+   <div class="actions"><a class="button primary" href="#screen">Analyze X-ray</a><a class="button secondary" href="#how">How it works</a></div>
+   <p class="disclaimer">For research and education. A clinician must confirm findings.</p>
+  </div>
+  <div class="heroArt" aria-label="Animated illustration of lungs" role="img">
+   <div class="orbit"></div><div class="artGrid"></div>
+   <svg class="lungArt" viewBox="0 0 240 240" aria-hidden="true">
+    <defs><linearGradient id="lungFill" x2="1" y2="1"><stop stop-color="#f6cad6"/><stop offset="1" stop-color="#b9607d"/></linearGradient></defs>
+    <g class="lungShapes"><path d="M112 42v68C100 90 93 63 78 66 55 71 35 113 30 153c-5 37 14 43 40 36 30-8 44-33 42-79Z"/><path d="M128 42v68c12-20 19-47 34-44 23 5 43 47 48 87 5 37-14 43-40 36-30-8-44-33-42-79Z"/></g>
+    <g class="bronchi"><path d="M120 28v66l-32 36m32-36 32 36M88 130l-22 29m22-29 0 32m64-32 22 29m-22-29v32"/></g>
+   </svg>
+   <div class="artLabel"><span class="dot"></span> Chest screening</div>
+  </div>
+ </section>
+ <section id="screen" class="section screening">
+  <div class="sectionHead"><p class="eyebrow">Screening workspace</p><h2>Upload a chest X-ray</h2><p>Choose a clear image to begin. Your image is processed for this request and is not saved by this app.</p></div>
+  <div class="workspace">
+   <div id="drop" class="drop">
+    <div class="uploadGlyph" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="8" width="34" height="32" rx="7"/><circle cx="17" cy="19" r="3"/><path d="m11 34 9-10 6 6 5-6 7 10"/></svg></div>
+    <strong id="dropText">Drop your X-ray here</strong><span>JPG or PNG, up to 10 MB</span>
+    <button id="browse" class="button secondary" type="button">Browse files</button>
+    <input id="file" type="file" accept="image/jpeg,image/png" hidden>
+   </div>
+   <div id="previewBox" hidden>
+    <div class="previewFrame"><img id="preview" alt="Selected chest X-ray"><div class="scanBeam"></div><div class="corners"></div></div>
+    <div class="fileChip"><div><strong id="fileName"></strong><small id="fileSize"></small></div><button id="replace">Replace</button><button id="remove">Remove</button></div>
+   </div>
+   <button class="button primary analyze" id="analyze" disabled>Analyze X-ray</button>
+   <div id="progress" hidden>
+    <div class="scanActivity" role="status">
+     <svg class="breathGraphic" viewBox="0 0 120 100" aria-hidden="true">
+      <g class="breathLobes"><path class="leftLobe" d="M53 33C43 20 34 24 25 39 17 53 12 75 21 83 33 94 50 77 53 63Z"/><path class="rightLobe" d="M67 33C77 20 86 24 95 39 103 53 108 75 99 83 87 94 70 77 67 63Z"/></g>
+      <path class="airPath" d="M60 8V38L40 56M60 38L80 56"/>
+      <path class="airFlow" d="M60 8V38L40 56M60 38L80 56"/>
+     </svg>
+     <div><strong>Screening in progress</strong><span id="waitTip">Checking your image</span><span class="breathCaption" aria-hidden="true">Breathing animation</span></div>
+    </div>
+    <div class="progressBar"></div>
+   </div>
+   <p id="status" role="status" aria-live="polite"></p>
+   <div id="result" class="result" hidden>
+    <p class="eyebrow">Screening result</p><h3><span id="resultIcon" aria-hidden="true"></span> <span id="answer"></span></h3><p id="reason"></p>
+    <div class="views"><figure><button class="imageButton" id="viewOriginal"><img id="original" alt="Uploaded X-ray"></button><figcaption>Original X-ray</figcaption></figure>
+    <figure id="mapBox" hidden><button class="imageButton" id="viewMap"><img id="map" alt="Model focus area heatmap overlay"></button><figcaption>Model focus area</figcaption></figure></div>
+    <div id="mapNote" class="focusLegend" hidden>
+     <strong>Focus color guide</strong>
+     <div class="legendScale" aria-hidden="true"></div>
+     <div class="legendLabels"><span>Blue · Lower focus</span><span>Green · Medium</span><span>Red · Higher focus</span></div>
+     <p id="mapExplanation">Colors show model activation. The map may highlight areas outside the lungs and cannot confirm disease.</p>
+    </div>
+    <div class="resultWarning" role="note">
+     <span class="warningIcon" aria-hidden="true">!</span>
+     <div><strong>Important medical guidance</strong><p><b>If you have severe difficulty breathing, blue or grey lips, or severe chest pain, seek emergency help now regardless of this result.</b></p><small>I am an AI assistant, not a professional consultant. Consult a qualified clinician for diagnosis or treatment.</small></div>
+    </div>
+    <div class="actions"><button class="button secondary" id="ask">Ask Assistant</button><button class="button secondary" id="another">Analyze Another X-ray</button></div>
+   </div>
+  </div>
+ </section>
+ <section id="how" class="section"><div class="sectionHead"><p class="eyebrow">The process</p><h2>How it works</h2></div>
+  <div class="steps"><article><b>01</b><h3>Upload</h3><p>Choose a chest X-ray in JPG or PNG format.</p></article><article><b>02</b><h3>Validate</h3><p>The system checks whether it can screen the image.</p></article><article><b>03</b><h3>Screen</h3><p>The saved model reviews the image and produces a screening result.</p></article><article><b>04</b><h3>Review</h3><p>Discuss the result with a qualified clinician.</p></article></div>
+ </section>
+ <section id="about" class="section about"><p class="eyebrow">About Rosewood Care</p><h2>Support for understanding screening</h2><p>PneumoScan provides educational screening and an approximate attention map. A normal result cannot rule out pneumonia or other conditions. If you have symptoms, seek professional advice.</p><button id="info" class="button secondary">Read limitations</button></section>
+</main>
+<footer>PneumoScan AI <span>Research and educational use</span><span id="year"></span></footer>
+<div class="launcherWrap"><span id="chatTip" class="tooltip" role="tooltip">Ask PneumoScan Assistant</span><button id="toggle" class="launcher" aria-expanded="false" aria-controls="chat" aria-label="Open assistant" aria-describedby="chatTip"><img src="/images/logo.svg" alt=""></button></div>
+<aside id="chat" hidden aria-label="PneumoScan Assistant">
+ <div class="chatHead">
+  <img class="chatLogo" src="/images/logo.svg" alt="">
+  <div class="chatIdentity"><strong>PneumoScan Assistant</strong><small>AI Screening Guide</small></div>
+  <button id="clear" type="button" aria-label="Clear chat">Clear</button>
+  <button id="close" type="button" aria-label="Close assistant">×</button>
+ </div>
+ <div class="chatBody">
+ <div id="emergency" class="emergency" hidden>Possible emergency. Seek immediate local medical help.</div>
+ <div id="messages" aria-live="polite"><p class="assistantBubble">Hello. Ask about pneumonia or screening in English or Roman Urdu.</p></div>
+ <div id="suggestions"></div>
+ </div>
+ <section id="chatScan" class="chatScan" hidden aria-label="Current screening">
+  <div class="chatScanHead"><strong>Current X-ray</strong><button id="detachScan" type="button">Remove</button></div>
+  <img id="chatScanImage" alt="Your uploaded chest X-ray">
+  <p id="chatScanResult"></p>
+  <button id="shareScan" type="button" aria-pressed="false">Include image in next message</button>
+  <small id="shareNote">The image stays here unless you choose to share it with the external visual service.</small>
+ </section>
+ <div class="chatFooter">
+  <form id="chatForm">
+   <label for="message">Your message</label>
+   <div class="chatCompose"><textarea id="message" maxlength="1500" rows="2" required placeholder="Write your question"></textarea><button class="button primary">Send</button></div>
+   <small id="counter">0 / 1500</small>
+  </form>
+ </div>
+</aside>
+<dialog id="viewer"><div class="dialogHead"><strong>Image viewer</strong><button id="closeViewer">Close</button></div><img id="largeImage" alt="Enlarged screening image"></dialog>
+<dialog id="limitations"><div class="dialogHead"><strong>Screening limitations</strong><button id="closeInfo">Close</button></div><p>This educational tool cannot diagnose pneumonia. The model can make mistakes, especially on images unlike its training data. An attention map does not confirm infection. Please consult a clinician for medical advice.</p></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>

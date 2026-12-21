@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+tensorflow==2.22.0
+numpy
+opencv-python-headless
+Pillow
+scikit-learn
+joblib
+httpx
