@@ -3,14 +3,15 @@ import logging
 import os
 import threading
 from contextlib import asynccontextmanager
+from html import escape
 from pathlib import Path
 from typing import Literal
 
 import cv2
 import numpy as np
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .model_service import InvalidImage, LiteModel
 
@@ -193,6 +194,15 @@ async def chat_image_endpoint(file: UploadFile = File(...), message: str = Form(
         raise HTTPException(503, messages.get(exc.code, messages["unavailable"]))
     except (ProviderUnavailable, ProviderResponseError):
         raise HTTPException(503, "Visual review is currently unavailable.")
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/index.html", response_class=HTMLResponse, include_in_schema=False)
+async def home(request: Request):
+    base = (os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
+            or str(request.base_url)).rstrip("/")
+    page = (ROOT / "public/index.html").read_text(encoding="utf-8")
+    return HTMLResponse(page.replace("__SOCIAL_BASE__", escape(base, quote=True)))
 
 
 app.mount("/", StaticFiles(directory=ROOT / "public", html=True), name="public")
