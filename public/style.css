@@ -330,6 +330,59 @@ h4, h5, h6, .primary, .eyebrow, nav a, .navButton {
 #chat #messages { height: auto; overflow: visible; padding: 0; }
 #chat #messages p { max-width: 96%; margin-bottom: 12px; font-size: 1rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 #chat .assistantBubble strong { color: var(--wine-dark); font-weight: 700; background: var(--blush); border-radius: 3px; }
+#chat .assistantBubble {
+  max-width: 96%;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#chat #messages .assistantBubble p {
+  max-width: none;
+  margin: 0 0 8px;
+  padding: 0;
+  border-radius: 0;
+  animation: none;
+  white-space: normal;
+}
+#chat .assistantBubble > :last-child { margin-bottom: 0 !important; }
+#chat .assistantBubble ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 10px;
+}
+#chat .assistantBubble li {
+  position: relative;
+  padding: 5px 0 5px 18px;
+}
+#chat .assistantBubble li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 15px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.replyReveal { animation: replyEnter .28s ease-out both; }
+.replyReveal li {
+  animation: itemEnter .28s ease-out both;
+  animation-delay: var(--item-delay, 0ms);
+}
+@keyframes replyEnter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes itemEnter {
+  from { opacity: 0; transform: translateX(-5px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .replyReveal, .replyReveal li { animation: none !important; }
+}
 #chat #suggestions { padding: 4px 0 0; gap: 7px; }
 #chat #suggestions button {
   border: 1px solid var(--line);

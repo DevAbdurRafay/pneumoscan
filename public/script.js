@@ -230,24 +230,17 @@ el("clear").onclick = () => {
   bubble("How can I help?", false); showSuggestions();
 };
 function bubble(text, user) {
-  const p = document.createElement("p");
+  const p = document.createElement(user ? "p" : "div");
   p.className = user ? "userBubble" : "assistantBubble";
   if (user) p.textContent = text; else formatReply(p, text);
   el("messages").append(p); scrollChat();
   return p;
 }
-function cleanReply(text) {
-  return plainPunctuation(text).replace(/^\s{0,3}#{1,6}\s*/gm, "")
-    .replace(/^\s*[-*+]\s+/gm, "• ").replace(/\*\*|__/g, "").trim();
-}
 function plainPunctuation(text) {
   return String(text).replace(/[\u2013\u2014\u2015]/g, ", ");
 }
-function formatReply(element, text) {
-  element.replaceChildren();
-  const source = plainPunctuation(text).replace(/^\s{0,3}#{1,6}\s*/gm, "")
-    .replace(/^\s*[-*+]\s+/gm, "• ").trim();
-  const parts = source.split(/(\*\*[^*\n]+\*\*|__[^_\n]+__)/g);
+function replyInline(element, text) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*|__[^_\n]+__)/g);
   for (const part of parts) {
     if ((part.startsWith("**") && part.endsWith("**")) ||
         (part.startsWith("__") && part.endsWith("__"))) {
@@ -256,34 +249,48 @@ function formatReply(element, text) {
     } else element.append(document.createTextNode(part.replace(/\*\*|__/g, "")));
   }
 }
+function formatReply(element, text) {
+  element.replaceChildren();
+  const lines = plainPunctuation(text)
+    .replace(/\u{1F443}/gu, "")
+    .replace(/^\s{0,3}#{1,6}[ \t]*/gm, "").trim().split(/\r?\n/);
+  let list = null, paragraph = null;
+  for (const line of lines) {
+    const item = line.match(/^\s*(?:[•*+-]|\d+[.)])\s+(.+)$/);
+    if (item) {
+      paragraph = null;
+      if (!list) {
+        list = document.createElement("ul");
+        element.append(list);
+      }
+      const li = document.createElement("li");
+      replyInline(li, item[1]); list.append(li);
+    } else if (!line.trim()) {
+      list = null; paragraph = null;
+    } else {
+      list = null;
+      if (!paragraph) {
+        paragraph = document.createElement("p");
+        element.append(paragraph);
+      } else paragraph.append(document.createElement("br"));
+      replyInline(paragraph, line);
+    }
+  }
+}
 function scrollChat() {
   const body = document.querySelector(".chatBody");
   body.scrollTop = body.scrollHeight;
 }
-let finishReveal = null;
 function revealReply(text) {
   const p = bubble(text, false);
-  if (reduced || !chatOpen) return p;
-  if (finishReveal) finishReveal();
-  const words = cleanReply(text).split(/\s+/);
-  let count = 0;
-  p.setAttribute("aria-label", text);
-  p.textContent = "";
-  const timer = setInterval(() => {
-    p.textContent = words.slice(0, ++count).join(" ");
-    scrollChat();
-    if (count >= words.length) finishReveal();
-  }, Math.min(45, 1400 / Math.max(1, words.length)));
-  finishReveal = () => {
-    clearInterval(timer); formatReply(p, text); finishReveal = null;
-    document.removeEventListener("click", finishRevealHandler);
-    document.removeEventListener("keydown", finishRevealHandler);
-  };
-  document.addEventListener("click", finishRevealHandler);
-  document.addEventListener("keydown", finishRevealHandler);
+  if (!reduced && chatOpen) {
+    p.classList.add("replyReveal");
+    p.querySelectorAll("li").forEach((item, index) => {
+      item.style.setProperty("--item-delay", Math.min(index, 6) * 65 + "ms");
+    });
+  }
   return p;
 }
-function finishRevealHandler() { if (finishReveal) finishReveal(); }
 function updateCount() {
   el("counter").textContent = el("message").value.length + " / 1500";
 }
